@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Seating Arrangement Planner</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Exam Seating Arrangement Planner</h1>
+        <p class="subtitle">Generate conflict-free seating plans for examinations</p>
+    </header>
+
+    <main>
+        <!-- Step Indicator -->
+        <div class="steps-indicator">
+            <div class="step active" data-step="1">
+                <div class="step-number">1</div>
+                <div class="step-label">Departments &amp; Subjects</div>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="2">
+                <div class="step-number">2</div>
+                <div class="step-label">Classrooms</div>
+            </div>
+            <div class="step-line"></div>
+            <div class="step" data-step="3">
+                <div class="step-number">3</div>
+                <div class="step-label">Seating Plan</div>
+            </div>
+        </div>
+
+        <!-- Step 1: Department & Subject Entry -->
+        <section id="step1" class="step-content active">
+            <h2>Step 1: Add Departments &amp; Exam Details</h2>
+            <div class="form-card">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="deptName">Department Name</label>
+                        <input type="text" id="deptName" placeholder="e.g. Computer Science">
+                    </div>
+                    <div class="form-group">
+                        <label for="semester">Semester</label>
+                        <select id="semester">
+                            <option value="">Select Semester</option>
+                            <option value="1">Semester 1</option>
+                            <option value="2">Semester 2</option>
+                            <option value="3">Semester 3</option>
+                            <option value="4">Semester 4</option>
+                            <option value="5">Semester 5</option>
+                            <option value="6">Semester 6</option>
+                            <option value="7">Semester 7</option>
+                            <option value="8">Semester 8</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="subjectName">Subject Name</label>
+                        <input type="text" id="subjectName" placeholder="e.g. Data Structures">
+                    </div>
+                    <div class="form-group">
+                        <label for="subjectCode">Subject Code</label>
+                        <input type="text" id="subjectCode" placeholder="e.g. CS301">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="studentCount">Number of Students</label>
+                        <input type="number" id="studentCount" min="1" placeholder="e.g. 60">
+                    </div>
+                    <div class="form-group">
+                        <label for="rollPrefix">Roll Number Prefix</label>
+                        <input type="text" id="rollPrefix" placeholder="e.g. CS">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="rollStart">Roll Number Start</label>
+                        <input type="number" id="rollStart" min="1" placeholder="e.g. 1">
+                    </div>
+                    <div class="form-group form-actions-inline">
+                        <label>&nbsp;</label>
+                        <button id="addDeptBtn" class="btn btn-primary">+ Add Subject Group</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="deptList" class="entries-list">
+                <h3>Added Subject Groups</h3>
+                <div id="deptEntries" class="entries-container">
+                    <p class="empty-message">No subject groups added yet.</p>
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <div></div>
+                <button id="toStep2" class="btn btn-next" disabled>Next: Classrooms &rarr;</button>
+            </div>
+        </section>
+
+        <!-- Step 2: Classroom Entry -->
+        <section id="step2" class="step-content">
+            <h2>Step 2: Add Classrooms</h2>
+            <div class="form-card">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="roomName">Room Name / Number</label>
+                        <input type="text" id="roomName" placeholder="e.g. Room 101">
+                    </div>
+                    <div class="form-group">
+                        <label for="roomRows">Number of Rows</label>
+                        <input type="number" id="roomRows" min="1" placeholder="e.g. 6">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="roomCols">Seats per Row (Columns)</label>
+                        <input type="number" id="roomCols" min="1" placeholder="e.g. 5">
+                    </div>
+                    <div class="form-group form-actions-inline">
+                        <label>&nbsp;</label>
+                        <button id="addRoomBtn" class="btn btn-primary">+ Add Classroom</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="roomList" class="entries-list">
+                <h3>Added Classrooms</h3>
+                <div id="roomEntries" class="entries-container">
+                    <p class="empty-message">No classrooms added yet.</p>
+                </div>
+            </div>
+
+            <div class="capacity-summary" id="capacitySummary" style="display:none;">
+                <div class="summary-item">
+                    <span class="summary-label">Total Students:</span>
+                    <span id="totalStudents" class="summary-value">0</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Total Seats:</span>
+                    <span id="totalSeats" class="summary-value">0</span>
+                </div>
+                <div class="summary-item" id="capacityStatus">
+                    <span class="summary-label">Status:</span>
+                    <span id="statusText" class="summary-value"></span>
+                </div>
+            </div>
+
+            <div class="nav-buttons">
+                <button id="backToStep1" class="btn btn-back">&larr; Back</button>
+                <button id="generateBtn" class="btn btn-generate" disabled>Generate Seating Plan</button>
+            </div>
+        </section>
+
+        <!-- Step 3: Seating Plan Output -->
+        <section id="step3" class="step-content">
+            <h2>Step 3: Seating Arrangement</h2>
+            <div class="plan-controls">
+                <button id="printBtn" class="btn btn-print">Print Seating Plan</button>
+                <button id="backToStep2" class="btn btn-back">&larr; Back to Edit</button>
+            </div>
+            <div id="seatingOutput" class="seating-output"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Exam Seating Arrangement Planner &copy; 2026</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
