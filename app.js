@@ -474,6 +474,145 @@ function hasLocalConflict(grid, rows, cols, r, c) {
 }
 
 // ===== Render Seating Plan =====
+function renderSeatingPlan(plan) {
+    if (!Array.isArray(plan) || plan.length === 0) {
+        seatingOutput.innerHTML = '<p class="empty-message">No seating plan generated.</p>';
+        return;
+    }
+
+    // Keep subject colors consistent across all rooms.
+    const allSubjectCodes = [...new Set(state.departments.map((d) => d.subjectCode))];
+    const subjectColorClass = new Map();
+    allSubjectCodes.forEach((code, i) => {
+        subjectColorClass.set(code, `subj-color-${i % 12}`);
+    });
+
+    const getRowLabel = (rowIndex) => {
+        // A, B, C ... Z, AA, AB ... style labels.
+        let n = rowIndex;
+        let label = '';
+        do {
+            label = String.fromCharCode(65 + (n % 26)) + label;
+            n = Math.floor(n / 26) - 1;
+        } while (n >= 0);
+        return label;
+    };
+
+    seatingOutput.innerHTML = plan
+        .map((roomPlan) => {
+            const { roomName, rows, cols, grid, subjectsInRoom } = roomPlan;
+            const occupied = Array.from({ length: rows }, (_, r) =>
+                Array.from({ length: cols }, (_, c) => (grid[r] && grid[r][c] ? 1 : 0)).reduce((a, b) => a + b, 0)
+            ).reduce((a, b) => a + b, 0);
+            const capacity = rows * cols;
+
+            const legendItems = Array.from(subjectsInRoom.entries())
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([subjectCode, count]) => {
+                    const colorClass = subjectColorClass.get(subjectCode) || 'subj-color-0';
+                    return `
+                        <div class="legend-item">
+                            <span class="legend-color ${colorClass}"></span>
+                            <span>${escapeHtml(subjectCode)} (${count})</span>
+                        </div>
+                    `;
+                })
+                .join('');
+
+            const subjectSummaryRows = Array.from(subjectsInRoom.entries())
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([subjectCode, count]) => {
+                    const dept = state.departments.find((d) => d.subjectCode === subjectCode);
+                    return `
+                        <tr>
+                            <td>${escapeHtml(subjectCode)}</td>
+                            <td>${escapeHtml(dept ? dept.subjectName : '-')}</td>
+                            <td>${escapeHtml(dept ? dept.deptName : '-')}</td>
+                            <td>${escapeHtml(dept ? `Sem ${dept.semester}` : '-')}</td>
+                            <td>${count}</td>
+                        </tr>
+                    `;
+                })
+                .join('');
+
+            const columnHeaders = Array.from({ length: cols }, (_, c) => `<th>Col ${c + 1}</th>`).join('');
+
+            const seatRows = Array.from({ length: rows }, (_, r) => {
+                const cells = Array.from({ length: cols }, (_, c) => {
+                    const student = grid[r] ? grid[r][c] : null;
+                    if (!student) {
+                        return `
+                            <td>
+                                <div class="seat-empty">Empty</div>
+                            </td>
+                        `;
+                    }
+
+                    const colorClass = subjectColorClass.get(student.subjectCode) || 'subj-color-0';
+                    return `
+                        <td>
+                            <div class="seat ${colorClass}">
+                                <div class="seat-roll">${escapeHtml(student.rollNumber)}</div>
+                                <div class="seat-subject">${escapeHtml(student.subjectCode)}</div>
+                            </div>
+                        </td>
+                    `;
+                }).join('');
+
+                return `
+                    <tr>
+                        <td class="row-label">${getRowLabel(r)}</td>
+                        ${cells}
+                    </tr>
+                `;
+            }).join('');
+
+            return `
+                <article class="room-plan">
+                    <div class="room-header">
+                        <h3>${escapeHtml(roomName)}</h3>
+                        <span>${occupied}/${capacity} occupied (${rows} x ${cols})</span>
+                    </div>
+
+                    <div class="room-legend">
+                        ${legendItems || '<span class="empty-message">No subjects assigned</span>'}
+                    </div>
+
+                    <div class="seating-grid">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    ${columnHeaders}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${seatRows}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="room-summary">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Subject Code</th>
+                                    <th>Subject</th>
+                                    <th>Department</th>
+                                    <th>Semester</th>
+                                    <th>Students</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${subjectSummaryRows || '<tr><td colspan="5">No assigned students</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            `;
+        })
+        .join('');
+}
 
 // ===== Utility: HTML escaping to prevent XSS =====
 function escapeHtml(str) {
